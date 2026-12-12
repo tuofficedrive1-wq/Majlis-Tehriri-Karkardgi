@@ -4,35 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>تحریری کارکردگی — جامعۃ المدینہ ہند</title>
-    
-    <!-- Tailwind CSS for Styling -->
+
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- 100% Reliable Jameel Noori Nastaleeq Font Server -->
     <link href="https://cdn.jsdelivr.net/npm/jameel-noori@1.1.2/jameel-noori.min.css" rel="stylesheet">
-    
+
     <style>
         body {
-            /* Applying Jameel Noori Nastaleeq */
             font-family: 'Jameel Noori Nastaleeq', 'Arial', sans-serif;
             background-color: #f3f4f6;
-            -webkit-tap-highlight-color: transparent; 
+            -webkit-tap-highlight-color: transparent;
         }
-
         h1, h2, h3, p, label, input, button, li {
             font-family: 'Jameel Noori Nastaleeq', 'Arial', sans-serif;
         }
-        
-        /* Mobile friendly input sizes */
-        input {
-            font-size: 16px !important; 
-            line-height: normal;
-        }
-        
-        /* Custom scrollbar for dropdowns */
+        input { font-size: 16px !important; line-height: normal; }
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; }
-        
         .suggestion-list {
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
@@ -40,11 +27,24 @@
 </head>
 <body class="flex justify-center bg-gray-100 min-h-screen">
 
+    <!-- ===== FULL SCREEN STATUS OVERLAY ===== -->
+    <div id="statusOverlay" style="display:none" class="fixed inset-0 z-[100] flex-col items-center justify-center p-6 text-white text-center">
+        <div id="statusIcon" class="text-7xl mb-4"></div>
+        <svg id="statusSpinner" style="display:none" class="w-16 h-16 animate-spin text-white mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <h2 id="statusTitle" class="text-3xl font-bold mb-3"></h2>
+        <p id="statusMsg" class="text-lg leading-loose max-w-sm opacity-95"></p>
+        <div id="statusDetail" class="mt-4 bg-white/20 rounded-xl px-4 py-3 text-base leading-loose max-w-sm w-full" style="display:none"></div>
+        <button id="statusBtn" style="display:none" onclick="closeStatus()" class="mt-8 bg-white text-gray-800 font-bold text-xl px-10 py-3 rounded-xl shadow-lg active:scale-95 transition">ٹھیک ہے</button>
+    </div>
+
     <!-- Mobile App Container -->
     <div class="w-full max-w-[480px] bg-white min-h-screen relative shadow-lg flex flex-col">
-        
-        <!-- App Header (Native App Look) -->
-        <header class="bg-emerald-600 text-white sticky top-0 z-30 shadow-md flex items-center justify-between px-4 py-3">
+
+        <!-- Header -->
+        <header class="bg-emerald-600 text-white sticky top-0 z-30 shadow-md px-4 py-3">
             <div class="flex items-center space-x-2 space-x-reverse">
                 <span class="text-2xl">📚</span>
                 <div>
@@ -54,9 +54,15 @@
             </div>
         </header>
 
+        <!-- Date bar -->
+        <div class="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center justify-between text-emerald-800">
+            <span class="text-sm font-bold">📅 آج کی تاریخ: <span id="todayText"></span></span>
+            <span class="text-sm font-bold bg-emerald-600 text-white rounded-full px-3 py-0.5">ماہ: <span id="monthText"></span></span>
+        </div>
+
         <!-- Main Content Area -->
         <div class="flex-1 p-4 relative overflow-y-auto pb-28">
-            
+
             <!-- Data Loading Overlay -->
             <div id="dataLoadingOverlay" class="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center transition-all duration-300">
                 <svg id="loadingSpinner" class="w-10 h-10 animate-spin text-emerald-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -70,29 +76,30 @@
             </div>
 
             <form id="karkardagiForm" class="space-y-4">
-                
-                <!-- Region Input with Suggestions -->
+
+                <!-- Region -->
                 <div class="relative">
                     <label class="block text-sm font-bold text-gray-700 mb-1">ریجن (Region)</label>
                     <div class="relative flex items-center">
                         <span class="absolute right-3 text-gray-400 text-sm">🌍</span>
-                        <input type="text" id="regionInput" name="region" required autocomplete="off" disabled placeholder="ڈیٹا لوڈ ہو رہا ہے..." 
+                        <input type="text" id="regionInput" name="region" required autocomplete="off" disabled placeholder="ڈیٹا لوڈ ہو رہا ہے..."
                             class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-10 pl-3 py-3 outline-none transition-colors focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:opacity-60 text-base">
                     </div>
                     <ul id="regionList" class="suggestion-list absolute hidden w-full bg-white border border-gray-200 max-h-48 overflow-y-auto rounded-lg z-50 mt-1"></ul>
                     <p id="regionError" class="text-red-500 text-xs mt-1 hidden font-bold">براہ کرم دی گئی لسٹ میں سے ہی ریجن منتخب کریں۔</p>
                 </div>
 
-                <!-- Jamia Name Input with Suggestions -->
+                <!-- Jamia -->
                 <div class="relative">
                     <label class="block text-sm font-bold text-gray-700 mb-1">جامعۃ المدینہ کا نام</label>
                     <div class="relative flex items-center">
                         <span class="absolute right-3 text-gray-400 text-sm">🏫</span>
-                        <input type="text" id="jamiaInput" name="jamiaName" required autocomplete="off" disabled placeholder="پہلے ریجن چنیں..." 
+                        <input type="text" id="jamiaInput" name="jamiaName" required autocomplete="off" disabled placeholder="پہلے ریجن چنیں..."
                             class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-10 pl-3 py-3 outline-none transition-colors focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:opacity-60 text-base">
                     </div>
                     <ul id="jamiaList" class="suggestion-list absolute hidden w-full bg-white border border-gray-200 max-h-48 overflow-y-auto rounded-lg z-50 mt-1"></ul>
                     <p id="jamiaError" class="text-red-500 text-xs mt-1 hidden font-bold">براہ کرم دی گئی لسٹ میں سے ہی جامعہ منتخب کریں۔</p>
+                    <p id="jamiaFilledWarn" class="text-orange-600 text-xs mt-1 hidden font-bold">⚠️ اس جامعہ کی کارکردگی اس ماہ پہلے ہی جمع ہو چکی ہے۔ دوبارہ نہیں بھری جا سکتی۔</p>
                 </div>
 
                 <!-- City -->
@@ -100,7 +107,7 @@
                     <label class="block text-sm font-bold text-gray-700 mb-1">شہر</label>
                     <div class="relative flex items-center">
                         <span class="absolute right-3 text-gray-400 text-sm">🏙️</span>
-                        <input type="text" name="city" required placeholder="شہر کا نام..." 
+                        <input type="text" name="city" required placeholder="شہر کا نام..."
                             class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-10 pl-3 py-3 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-base">
                     </div>
                 </div>
@@ -110,12 +117,12 @@
                     <label class="block text-sm font-bold text-gray-700 mb-1">ذمہ دار کا نام</label>
                     <div class="relative flex items-center">
                         <span class="absolute right-3 text-gray-400 text-sm">👤</span>
-                        <input type="text" name="zimmedar" required placeholder="ذمہ دار کا نام..." 
+                        <input type="text" name="zimmedar" required placeholder="ذمہ دار کا نام..."
                             class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-10 pl-3 py-3 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-base">
                     </div>
                 </div>
 
-                <!-- Mobile Number -->
+                <!-- Mobile -->
                 <div>
                     <label class="block text-sm font-bold text-gray-700 mb-1">موبائل نمبر (کم از کم 10 ہندسے)</label>
                     <div class="relative flex items-center">
@@ -126,31 +133,29 @@
                     <p id="numberError" class="text-red-500 text-xs mt-1 hidden font-bold">موبائل نمبر 10 ہندسوں سے کم نہیں ہو سکتا!</p>
                 </div>
 
-                <!-- Grid for Numbers -->
+                <!-- Numbers grid -->
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-1">کل طلبہ</label>
                         <div class="relative flex items-center">
                             <span class="absolute right-2 text-gray-400 text-sm">👨‍🎓</span>
-                            <input type="number" name="totalStudents" required min="0" placeholder="0" 
+                            <input type="number" name="totalStudents" required min="0" placeholder="0"
                                 class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-7 pl-2 py-3 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-sans text-base">
                         </div>
                     </div>
-
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-1">مطالعہ صفحات</label>
                         <div class="relative flex items-center">
                             <span class="absolute right-2 text-gray-400 text-sm">📖</span>
-                            <input type="number" name="totalPages" required min="0" placeholder="0" 
+                            <input type="number" name="totalPages" required min="0" placeholder="0"
                                 class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-7 pl-2 py-3 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-sans text-base">
                         </div>
                     </div>
-
                     <div class="col-span-2">
                         <label class="block text-sm font-bold text-gray-700 mb-1">کل مضامین</label>
                         <div class="relative flex items-center">
                             <span class="absolute right-3 text-gray-400 text-sm">📝</span>
-                            <input type="number" name="totalArticles" required min="0" placeholder="مضامین کی تعداد..." 
+                            <input type="number" name="totalArticles" required min="0" placeholder="مضامین کی تعداد..."
                                 class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-10 pl-3 py-3 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-sans text-base">
                         </div>
                     </div>
@@ -158,44 +163,47 @@
             </form>
         </div>
 
-        <!-- Submit Button Area (Fixed at Bottom) -->
+        <!-- Submit Button -->
         <div class="bg-white border-t border-gray-200 p-4 absolute bottom-0 w-full z-30 shadow-[0_-5px_10px_-1px_rgba(0,0,0,0.05)] rounded-t-xl">
-            <!-- Alert Message Box -->
-            <div id="messageBox" class="hidden mb-3 p-3 rounded-lg text-center text-sm font-bold transition-all duration-300"></div>
-            
-            <button type="submit" form="karkardagiForm" id="submitBtn" 
-                class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xl py-3.5 rounded-xl shadow-md transition-colors flex items-center justify-center space-x-2 space-x-reverse disabled:opacity-70 disabled:active:bg-emerald-600">
+            <button type="submit" form="karkardagiForm" id="submitBtn"
+                class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xl py-3.5 rounded-xl shadow-md transition-colors flex items-center justify-center disabled:opacity-70">
                 <span id="btnText">محفوظ کریں</span>
-                <svg id="btnLoader" class="hidden w-6 h-6 animate-spin text-white mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
             </button>
         </div>
     </div>
 
     <script>
-        // ⚠️ یہاں اپنا نيا Google Apps Script کا Web App URL لازمی پیسٹ کریں
-        const scriptURL = 'https://script.google.com/macros/s/AKfycbzMqaGBXLmEQ_Tg7oeYiay59dIdN6jd97tpir7gy4-ZIgP7y2Wybv9kCJWFRwAGsI9Q/exec'; // <-- پچھلی تصویر میں موجود آپ کا لنک
+        // 👇 اپنا Apps Script Web App URL (/exec) یہاں رکھیں
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbzMqaGBXLmEQ_Tg7oeYiay59dIdN6jd97tpir7gy4-ZIgP7y2Wybv9kCJWFRwAGsI9Q/exec';
 
-        // DOM Elements
+        // ---------- Date ----------
+        const URDU_MONTHS = ['جنوری','فروری','مارچ','اپریل','مئی','جون','جولائی','اگست','ستمبر','اکتوبر','نومبر','دسمبر'];
+        const URDU_DAYS = ['اتوار','پیر','منگل','بدھ','جمعرات','جمعہ','ہفتہ'];
+        function showToday() {
+            const d = new Date();
+            document.getElementById('todayText').textContent =
+                URDU_DAYS[d.getDay()] + '، ' + d.getDate() + ' ' + URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+            document.getElementById('monthText').textContent = URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+        }
+        showToday();
+
+        // ---------- DOM ----------
         const form = document.getElementById('karkardagiForm');
         const submitBtn = document.getElementById('submitBtn');
         const btnText = document.getElementById('btnText');
-        const btnLoader = document.getElementById('btnLoader');
-        const messageBox = document.getElementById('messageBox');
-        
+
         const regionInput = document.getElementById('regionInput');
         const regionList = document.getElementById('regionList');
         const regionError = document.getElementById('regionError');
-        
+
         const jamiaInput = document.getElementById('jamiaInput');
         const jamiaList = document.getElementById('jamiaList');
         const jamiaError = document.getElementById('jamiaError');
+        const jamiaFilledWarn = document.getElementById('jamiaFilledWarn');
 
         const mobileNumber = document.getElementById('mobileNumber');
         const numberError = document.getElementById('numberError');
-        
+
         const dataLoadingOverlay = document.getElementById('dataLoadingOverlay');
         const loadingText = document.getElementById('loadingText');
         const loadingSpinner = document.getElementById('loadingSpinner');
@@ -204,176 +212,151 @@
         let masterData = [];
         let uniqueRegions = [];
         let filteredJamias = [];
-        let isMockData = false; // نیا ویری ایبل چیک کرنے کے لیے کہ اصلی ڈیٹا ہے یا فرضی
+        let filledSet = new Set();   // اس ماہ جو جامعات بھر چکی ہیں: "region||jamia"
 
-        // Fetch with Timeout to prevent infinite loading
-        
-        const fetchWithTimeout = (url, options, timeout = 12000) => {
+        const keyOf = (region, jamia) => (region || '').trim() + '||' + (jamia || '').trim();
+        const isFilled = (region, jamia) => filledSet.has(keyOf(region, jamia));
+
+        // ---------- Full screen status ----------
+        const overlay = document.getElementById('statusOverlay');
+        const sIcon = document.getElementById('statusIcon');
+        const sSpin = document.getElementById('statusSpinner');
+        const sTitle = document.getElementById('statusTitle');
+        const sMsg = document.getElementById('statusMsg');
+        const sDetail = document.getElementById('statusDetail');
+        const sBtn = document.getElementById('statusBtn');
+
+        function showStatus(type, title, msg, detail) {
+            const colors = {
+                sending: 'bg-emerald-700',
+                success: 'bg-emerald-600',
+                error: 'bg-red-600',
+                duplicate: 'bg-amber-500'
+            };
+            overlay.className = 'fixed inset-0 z-[100] flex-col items-center justify-center p-6 text-white text-center ' + colors[type];
+            overlay.style.display = 'flex';
+            sIcon.textContent = { sending: '', success: '✅', error: '❌', duplicate: '⚠️' }[type];
+            sIcon.style.display = type === 'sending' ? 'none' : 'block';
+            sSpin.style.display = type === 'sending' ? 'block' : 'none';
+            sTitle.textContent = title;
+            sMsg.textContent = msg || '';
+            if (detail) { sDetail.innerHTML = detail; sDetail.style.display = 'block'; }
+            else { sDetail.style.display = 'none'; }
+            sBtn.style.display = type === 'sending' ? 'none' : 'inline-block';
+        }
+        function closeStatus() { overlay.style.display = 'none'; }
+
+        // ---------- Fetch helpers ----------
+        const fetchWithTimeout = (url, options, timeout = 30000) => {
             return Promise.race([
                 fetch(url, options),
-                new Promise((_, reject) => setTimeout(() => reject(new Error('انٹرنیٹ کی رفتار سست ہے یا سرور جواب نہیں دے رہا۔')), timeout))
+                new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), timeout))
             ]);
         };
 
-        // Load Data from Google Sheet
+        // ---------- Load list + already filled ----------
         function fetchData() {
-            // URL validation check
-            if (!scriptURL || scriptURL.includes('YOUR_WEB_APP_URL_HERE') || scriptURL.trim() === '') {
+            if (!scriptURL || scriptURL.trim() === '') {
                 loadingSpinner.classList.add('hidden');
                 loadingText.classList.replace('text-emerald-700', 'text-red-600');
-                loadingText.innerHTML = "خرابی: براہ کرم HTML کوڈ میں اپنا Google Apps Script کا URL شامل کریں۔";
+                loadingText.innerHTML = "خرابی: براہ کرم HTML کوڈ میں Apps Script کا URL شامل کریں۔";
                 return;
             }
 
-            // Reset UI for retry
             loadingSpinner.classList.remove('hidden');
             retryBtn.classList.add('hidden');
-            loadingText.classList.replace('text-red-600', 'text-emerald-700');
+            loadingText.classList.remove('text-red-600');
+            loadingText.classList.add('text-emerald-700');
             loadingText.innerHTML = "گوگل شیٹ سے ڈیٹا لوڈ ہو رہا ہے...";
 
             fetchWithTimeout(scriptURL)
-                .then(response => {
-                    if (!response.ok) throw new Error("Network Error");
-                    return response.json();
-                })
+                .then(r => { if (!r.ok) throw new Error("Network Error"); return r.json(); })
                 .then(data => {
                     if (data.error) throw new Error(data.error);
-                    
-                    masterData = data;
-                    uniqueRegions = [...new Set(data.map(item => item.region))];
-                    isMockData = false;
-                    
-                    dataLoadingOverlay.classList.add('hidden'); // Hide loading screen
-                    
+
+                    masterData = data.list || [];
+                    uniqueRegions = [...new Set(masterData.map(i => i.region))];
+                    filledSet = new Set((data.filled || []).map(i => keyOf(i.region, i.jamia)));
+
+                    dataLoadingOverlay.classList.add('hidden');
                     regionInput.disabled = false;
                     regionInput.placeholder = "اپنا ریجن تلاش کریں یا لکھیں...";
                 })
-                .catch(error => {
-                    console.error("Fetch Error:", error);
-                    // اگر گوگل شیٹ سے رابطہ نہ ہو تو ایپ کو رکنے نہ دیں بلکہ فرضی ڈیٹا لوڈ کر دیں
-                    isMockData = true;
-                    masterData = [
-                        {region: "دہلی", jamia: "جامعۃ المدینہ نظام الدین"},
-                        {region: "دہلی", jamia: "جامعۃ المدینہ اوکھلا"},
-                        {region: "ممبئی", jamia: "جامعۃ المدینہ باندرہ"},
-                        {region: "ممبئی", jamia: "جامعۃ المدینہ کرلا"},
-                        {region: "گجرات", jamia: "جامعۃ المدینہ احمد آباد"},
-                        {region: "گجرات", jamia: "جامعۃ المدینہ سورت"}
-                    ];
-                    uniqueRegions = [...new Set(masterData.map(item => item.region))];
-                    
-                    dataLoadingOverlay.classList.add('hidden'); // Hide loading screen
-                    regionInput.disabled = false;
-                    regionInput.placeholder = "اپنا ریجن تلاش کریں یا لکھیں...";
-                    
-                    // Show temporary warning
-                    messageBox.innerHTML = "⚠️ گوگل شیٹ سے رابطہ نہیں ہو سکا۔ ٹیسٹنگ کے لیے عارضی لسٹ لوڈ کر دی گئی ہے۔";
-                    messageBox.className = "bg-orange-100 text-orange-800 mt-2 mb-4 mx-4 p-3 rounded-lg text-center text-xs font-bold block relative z-30 shadow-sm";
-                    messageBox.classList.remove('hidden');
-                    
-                    setTimeout(() => {
-                        messageBox.classList.add('hidden');
-                    }, 8000);
+                .catch(err => {
+                    console.error("Fetch Error:", err);
+                    loadingSpinner.classList.add('hidden');
+                    loadingText.classList.remove('text-emerald-700');
+                    loadingText.classList.add('text-red-600');
+                    loadingText.innerHTML = "ڈیٹا لوڈ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";
+                    retryBtn.classList.remove('hidden');
                 });
         }
-
-        // Start fetching immediately
         fetchData();
 
-        function setupAutocomplete(inputEl, listEl, errorEl, getDataArray, onSelectCallback) {
-            
-            // On Typing
-            inputEl.addEventListener('input', function() {
+        // ---------- Autocomplete ----------
+        function setupAutocomplete(inputEl, listEl, errorEl, getDataArray, onSelectCallback, isDisabledItem) {
+            const disabledCheck = isDisabledItem || (() => false);
+
+            function renderList(items) {
+                listEl.innerHTML = '';
+                items.forEach(match => {
+                    const li = document.createElement('li');
+                    const blocked = disabledCheck(match);
+                    li.className = "px-4 py-3 border-b border-gray-100 last:border-b-0 text-base transition-colors " +
+                        (blocked ? "text-gray-400 bg-gray-50 cursor-not-allowed" : "text-gray-800 hover:bg-emerald-50 cursor-pointer");
+                    li.textContent = blocked ? match + "  ✅ (اس ماہ جمع ہو چکی)" : match;
+                    li.onmousedown = function (e) {
+                        e.preventDefault();
+                        if (blocked) return;
+                        inputEl.value = match;
+                        listEl.classList.add('hidden');
+                        if (onSelectCallback) onSelectCallback(match);
+                    };
+                    listEl.appendChild(li);
+                });
+                listEl.classList.toggle('hidden', items.length === 0);
+            }
+
+            inputEl.addEventListener('input', function () {
                 errorEl.classList.add('hidden');
                 const val = this.value.trim();
-                listEl.innerHTML = '';
-                
                 if (!val) {
                     listEl.classList.add('hidden');
-                    if(onSelectCallback) onSelectCallback(''); // Reset dependents
+                    if (onSelectCallback) onSelectCallback('');
                     return;
                 }
-                
-                const dataArray = getDataArray();
-                const matches = dataArray.filter(item => item.includes(val));
-                
-                if(matches.length > 0) {
-                    matches.forEach(match => {
-                        const li = document.createElement('li');
-                        li.className = "px-4 py-3 hover:bg-emerald-50 cursor-pointer border-b border-gray-100 last:border-b-0 text-base text-gray-800 transition-colors";
-                        li.textContent = match;
-                        li.onmousedown = function(e) {
-                            e.preventDefault(); 
-                            inputEl.value = match;
-                            listEl.classList.add('hidden');
-                            if(onSelectCallback) onSelectCallback(match);
-                        };
-                        listEl.appendChild(li);
-                    });
-                    listEl.classList.remove('hidden');
-                } else {
-                    listEl.classList.add('hidden');
-                }
+                renderList(getDataArray().filter(item => item.includes(val)));
             });
 
-            // On Focus (Show all options if empty)
-            inputEl.addEventListener('focus', function() {
-                if(!this.value.trim()) {
-                     const dataArray = getDataArray();
-                     listEl.innerHTML = '';
-                     dataArray.forEach(match => {
-                        const li = document.createElement('li');
-                        li.className = "px-4 py-3 hover:bg-emerald-50 cursor-pointer border-b border-gray-100 last:border-b-0 text-base text-gray-800 transition-colors";
-                        li.textContent = match;
-                        li.onmousedown = function(e) {
-                            e.preventDefault(); 
-                            inputEl.value = match;
-                            listEl.classList.add('hidden');
-                            if(onSelectCallback) onSelectCallback(match);
-                        };
-                        listEl.appendChild(li);
-                    });
-                    if(dataArray.length > 0) {
-                        listEl.classList.remove('hidden');
-                    }
-                }
+            inputEl.addEventListener('focus', function () {
+                if (!this.value.trim()) renderList(getDataArray());
             });
 
-            // STRICT VALIDATION on Blur (Leaving the field)
-            inputEl.addEventListener('blur', function() {
-                setTimeout(() => { // Small delay to allow click selection
+            inputEl.addEventListener('blur', function () {
+                setTimeout(() => {
                     listEl.classList.add('hidden');
                     const val = this.value.trim();
                     const dataArray = getDataArray();
-                    
-                    // If user typed something that doesn't EXACTLY match the list
                     if (val && !dataArray.includes(val)) {
-                        this.value = ''; // Clear it
-                        errorEl.classList.remove('hidden'); // Show error
-                        if(onSelectCallback) onSelectCallback('');
+                        this.value = '';
+                        errorEl.classList.remove('hidden');
+                        if (onSelectCallback) onSelectCallback('');
                     } else if (val) {
-                        // User typed perfect match manually
-                        if(onSelectCallback) onSelectCallback(val);
+                        if (onSelectCallback) onSelectCallback(val);
                     }
                 }, 200);
             });
         }
 
-        // Region Setup
+        // Region
         setupAutocomplete(
-            regionInput, 
-            regionList, 
-            regionError,
-            () => uniqueRegions, 
+            regionInput, regionList, regionError,
+            () => uniqueRegions,
             (selectedRegion) => {
-                jamiaInput.value = ''; 
-                
-                if(selectedRegion) {
-                    // Filter jamias based on region
-                    filteredJamias = masterData
-                                        .filter(item => item.region === selectedRegion)
-                                        .map(item => item.jamia);
-                    
+                jamiaInput.value = '';
+                jamiaFilledWarn.classList.add('hidden');
+                if (selectedRegion) {
+                    filteredJamias = masterData.filter(i => i.region === selectedRegion).map(i => i.jamia);
                     jamiaInput.disabled = false;
                     jamiaInput.placeholder = "جامعہ کا نام تلاش کریں...";
                 } else {
@@ -384,102 +367,94 @@
             }
         );
 
-        // Jamia Setup
+        // Jamia (filled ones are greyed out)
         setupAutocomplete(
-            jamiaInput, 
-            jamiaList, 
-            jamiaError,
-            () => filteredJamias
+            jamiaInput, jamiaList, jamiaError,
+            () => filteredJamias,
+            (selectedJamia) => {
+                const filled = selectedJamia && isFilled(regionInput.value, selectedJamia);
+                jamiaFilledWarn.classList.toggle('hidden', !filled);
+            },
+            (jamia) => isFilled(regionInput.value, jamia)
         );
 
+        // ---------- Submit ----------
         form.addEventListener('submit', e => {
             e.preventDefault();
-            
-            // Strict Validation 1: Minimum 10 digits for Mobile Number
+
             const mobValue = mobileNumber.value.trim();
-            if(mobValue.length < 10) {
+            if (mobValue.length < 10) {
                 numberError.classList.remove('hidden');
                 mobileNumber.focus();
                 return;
-            } else {
-                numberError.classList.add('hidden');
             }
+            numberError.classList.add('hidden');
 
-            // Strict Validation 2: Region and Jamia must be from the list
             if (!uniqueRegions.includes(regionInput.value) || !filteredJamias.includes(jamiaInput.value)) {
-                messageBox.innerHTML = "⚠️ براہ کرم فہرست میں سے درست ریجن اور جامعہ منتخب کریں۔";
-                messageBox.className = "bg-orange-100 text-orange-800 mb-3 p-3 rounded-lg text-center text-sm font-bold block";
-                messageBox.classList.remove('hidden');
+                showStatus('error', 'درست انتخاب کریں', 'براہ کرم فہرست میں سے درست ریجن اور جامعہ منتخب کریں۔');
                 return;
             }
-            
-            // Loading State UI
+
+            if (isFilled(regionInput.value, jamiaInput.value)) {
+                showStatus('duplicate', 'پہلے ہی جمع ہو چکی ہے',
+                    'اس جامعہ کی کارکردگی اس ماہ پہلے ہی ریکارڈ میں موجود ہے، دوبارہ نہیں بھری جا سکتی۔',
+                    '🏫 ' + jamiaInput.value);
+                return;
+            }
+
+            const jamiaNameSaved = jamiaInput.value;
+            const regionSaved = regionInput.value;
+            const body = new URLSearchParams(new FormData(form));
+
             submitBtn.disabled = true;
             btnText.innerText = "محفوظ کیا جا رہا ہے...";
-            btnLoader.classList.remove('hidden');
-            messageBox.classList.add('hidden');
-            
-            let requestBody = new FormData(form);
-            
-            if (isMockData) {
-                // اگر فرضی ڈیٹا ہے تو صرف کامیاب ہونے کا ڈیمو دکھائیں
-                setTimeout(() => {
-                    messageBox.innerHTML = "✅ ڈیمو کارکردگی کامیابی کے ساتھ محفوظ ہو گئی!";
-                    messageBox.className = "bg-green-100 text-green-800 mb-3 p-3 rounded-lg text-center text-base font-bold block";
-                    messageBox.classList.remove('hidden');
-                    
-                    form.reset();
-                    jamiaInput.disabled = true;
-                    jamiaInput.placeholder = "پہلے ریجن کا انتخاب کریں...";
-                    
-                    submitBtn.disabled = false;
-                    btnText.innerText = "محفوظ کریں";
-                    btnLoader.classList.add('hidden');
-                    
-                    setTimeout(() => { messageBox.classList.add('hidden'); }, 6000);
-                }, 1500);
-            } else {
-                // اصلی گوگل شیٹ میں ڈیٹا بھیجیں
-                fetch(scriptURL, { method: 'POST', body: requestBody, mode: 'no-cors' })
-                    .then(response => {
-                        messageBox.innerHTML = "🎉 کارکردگی کامیابی کے ساتھ محفوظ ہو گئی!";
-                        messageBox.className = "bg-green-100 text-green-800 mb-3 p-3 rounded-lg text-center text-base font-bold block";
-                        messageBox.classList.remove('hidden');
-                        
+            showStatus('sending', 'محفوظ کیا جا رہا ہے...', 'براہ کرم انتظار کریں، صفحہ بند نہ کریں۔');
+
+            fetchWithTimeout(scriptURL, { method: 'POST', body: body })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        filledSet.add(keyOf(regionSaved, jamiaNameSaved));
+                        const d = new Date();
+                        const when = d.getDate() + ' ' + URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '، ' +
+                            d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                        showStatus('success', 'کامیابی سے محفوظ ہو گئی', 'آپ کی کارکردگی شیٹ میں درج ہو چکی ہے۔',
+                            '🏫 ' + jamiaNameSaved + '<br>📅 ' + when);
                         form.reset();
+                        filteredJamias = [];
                         jamiaInput.disabled = true;
                         jamiaInput.placeholder = "پہلے ریجن کا انتخاب کریں...";
-                    })
-                    .catch(error => {
-                        messageBox.innerHTML = "❌ خرابی: ڈیٹا محفوظ نہیں ہو سکا۔ انٹرنیٹ چیک کریں۔";
-                        messageBox.className = "bg-red-100 text-red-800 mb-3 p-3 rounded-lg text-center text-sm font-bold block";
-                        messageBox.classList.remove('hidden');
-                    })
-                    .finally(() => {
-                        submitBtn.disabled = false;
-                        btnText.innerText = "محفوظ کریں";
-                        btnLoader.classList.add('hidden');
-                        
-                        setTimeout(() => { messageBox.classList.add('hidden'); }, 6000);
-                    });
-            }
+                        jamiaFilledWarn.classList.add('hidden');
+                    } else if (res.status === 'duplicate') {
+                        filledSet.add(keyOf(regionSaved, jamiaNameSaved));
+                        showStatus('duplicate', 'پہلے ہی جمع ہو چکی ہے',
+                            'اس جامعہ کی کارکردگی اس ماہ پہلے ہی ریکارڈ میں موجود ہے، دوبارہ نہیں بھری جا سکتی۔',
+                            '🏫 ' + jamiaNameSaved);
+                    } else {
+                        throw new Error(res.message || 'Save failed');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    const slow = err && err.message === 'TIMEOUT';
+                    showStatus('error', 'محفوظ نہیں ہو سکا',
+                        (slow ? 'سرور نے جواب نہیں دیا (نیٹ سست ہے)۔ ' : 'کوئی خرابی آ گئی۔ ') +
+                        'انٹرنیٹ چیک کر کے دوبارہ "محفوظ کریں" دبائیں۔ آپ کا بھرا ہوا ڈیٹا فارم میں موجود ہے۔ ' +
+                        '(اگر ڈیٹا پہلے سیو ہو چکا ہوگا تو دوبارہ بھیجنے پر "پہلے ہی جمع" کا پیغام آ جائے گا۔)');
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                    btnText.innerText = "محفوظ کریں";
+                });
         });
 
-        // Hide number error dynamically while typing
         mobileNumber.addEventListener('input', () => {
-            if (mobileNumber.value.trim().length >= 10) {
-                numberError.classList.add('hidden');
-            }
+            if (mobileNumber.value.trim().length >= 10) numberError.classList.add('hidden');
         });
 
-        // Close dropdowns if clicked anywhere else on the screen
-        document.addEventListener('click', function(e) {
-            if (!regionInput.contains(e.target) && !regionList.contains(e.target)) {
-                regionList.classList.add('hidden');
-            }
-            if (!jamiaInput.contains(e.target) && !jamiaList.contains(e.target)) {
-                jamiaList.classList.add('hidden');
-            }
+        document.addEventListener('click', function (e) {
+            if (!regionInput.contains(e.target) && !regionList.contains(e.target)) regionList.classList.add('hidden');
+            if (!jamiaInput.contains(e.target) && !jamiaList.contains(e.target)) jamiaList.classList.add('hidden');
         });
     </script>
 </body>
