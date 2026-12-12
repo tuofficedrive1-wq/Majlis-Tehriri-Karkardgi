@@ -14,7 +14,7 @@
             background-color: #f3f4f6;
             -webkit-tap-highlight-color: transparent;
         }
-        h1, h2, h3, p, label, input, button, li {
+        h1, h2, h3, p, label, input, select, option, button, li {
             font-family: 'Jameel Noori Nastaleeq', 'Arial', sans-serif;
         }
         input { font-size: 16px !important; line-height: normal; }
@@ -57,7 +57,6 @@
         <!-- Date bar -->
         <div class="bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex items-center justify-between text-emerald-800">
             <span class="text-sm font-bold">📅 آج کی تاریخ: <span id="todayText"></span></span>
-            <span class="text-sm font-bold bg-emerald-600 text-white rounded-full px-3 py-0.5">ماہ: <span id="monthText"></span></span>
         </div>
 
         <!-- Main Content Area -->
@@ -76,6 +75,17 @@
             </div>
 
             <form id="karkardagiForm" class="space-y-4">
+
+                <!-- Month -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">کس ماہ کی کارکردگی ہے؟</label>
+                    <div class="relative flex items-center">
+                        <span class="absolute right-3 text-gray-400 text-sm">🗓️</span>
+                        <select id="monthSelect" name="month" required
+                            class="w-full bg-gray-50 border border-gray-300 text-gray-800 rounded-lg pr-10 pl-3 py-3 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-base"></select>
+                    </div>
+                    <p id="monthHint" class="text-emerald-700 text-xs mt-1 font-bold"></p>
+                </div>
 
                 <!-- Region -->
                 <div class="relative">
@@ -99,7 +109,7 @@
                     </div>
                     <ul id="jamiaList" class="suggestion-list absolute hidden w-full bg-white border border-gray-200 max-h-48 overflow-y-auto rounded-lg z-50 mt-1"></ul>
                     <p id="jamiaError" class="text-red-500 text-xs mt-1 hidden font-bold">براہ کرم دی گئی لسٹ میں سے ہی جامعہ منتخب کریں۔</p>
-                    <p id="jamiaFilledWarn" class="text-orange-600 text-xs mt-1 hidden font-bold">⚠️ اس جامعہ کی کارکردگی اس ماہ پہلے ہی جمع ہو چکی ہے۔ دوبارہ نہیں بھری جا سکتی۔</p>
+                    <p id="jamiaFilledWarn" class="text-orange-600 text-xs mt-1 hidden font-bold">⚠️ اس جامعہ کی کارکردگی منتخب ماہ کے لیے پہلے ہی جمع ہو چکی ہے۔ دوبارہ نہیں بھری جا سکتی۔</p>
                 </div>
 
                 <!-- City -->
@@ -183,7 +193,6 @@
             const d = new Date();
             document.getElementById('todayText').textContent =
                 URDU_DAYS[d.getDay()] + '، ' + d.getDate() + ' ' + URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-            document.getElementById('monthText').textContent = URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
         }
         showToday();
 
@@ -214,8 +223,50 @@
         let filteredJamias = [];
         let filledSet = new Set();   // اس ماہ جو جامعات بھر چکی ہیں: "region||jamia"
 
-        const keyOf = (region, jamia) => (region || '').trim() + '||' + (jamia || '').trim();
-        const isFilled = (region, jamia) => filledSet.has(keyOf(region, jamia));
+        const monthSelect = document.getElementById('monthSelect');
+        const monthHint = document.getElementById('monthHint');
+        let serverNow = null;        // سرور کی (بھارتی) تاریخ: {year, month, day}
+        let defaultMonthKey = '';
+
+        const keyOf = (month, region, jamia) => month + '||' + (region || '').trim() + '||' + (jamia || '').trim();
+        const isFilled = (region, jamia) => filledSet.has(keyOf(monthSelect.value, region, jamia));
+
+        const pad2 = n => (n < 10 ? '0' + n : '' + n);
+
+        // مہینے کے اختیارات: پچھلا ماہ + موجودہ ماہ۔ 1 تا 10 تاریخ تک پچھلا ماہ پہلے سے منتخب
+        function buildMonthOptions() {
+            let y, m, day;
+            if (serverNow) { y = serverNow.year; m = serverNow.month; day = serverNow.day; }
+            else { const d = new Date(); y = d.getFullYear(); m = d.getMonth() + 1; day = d.getDate(); }
+
+            let py = y, pm = m - 1;
+            if (pm === 0) { pm = 12; py = y - 1; }
+            const prevKey = py + '-' + pad2(pm);
+            const curKey = y + '-' + pad2(m);
+
+            monthSelect.innerHTML = '';
+            [
+                [prevKey, URDU_MONTHS[pm - 1] + ' ' + py + ' (پچھلا ماہ)'],
+                [curKey, URDU_MONTHS[m - 1] + ' ' + y + ' (موجودہ ماہ)']
+            ].forEach(([val, text]) => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = text;
+                monthSelect.appendChild(opt);
+            });
+
+            defaultMonthKey = day <= 10 ? prevKey : curKey;
+            monthSelect.value = defaultMonthKey;
+            monthHint.textContent = day <= 10
+                ? 'ہر ماہ کی 1 تا 10 تاریخ تک پچھلا ماہ خود بخود منتخب رہتا ہے۔ ضرورت ہو تو بدل سکتے ہیں۔'
+                : '';
+        }
+        buildMonthOptions();
+
+        monthSelect.addEventListener('change', () => {
+            const filled = jamiaInput.value && isFilled(regionInput.value, jamiaInput.value);
+            jamiaFilledWarn.classList.toggle('hidden', !filled);
+        });
 
         // ---------- Full screen status ----------
         const overlay = document.getElementById('statusOverlay');
@@ -276,7 +327,9 @@
 
                     masterData = data.list || [];
                     uniqueRegions = [...new Set(masterData.map(i => i.region))];
-                    filledSet = new Set((data.filled || []).map(i => keyOf(i.region, i.jamia)));
+                    serverNow = data.now || null;
+                    buildMonthOptions();
+                    filledSet = new Set((data.filled || []).map(i => keyOf(i.month, i.region, i.jamia)));
 
                     dataLoadingOverlay.classList.add('hidden');
                     regionInput.disabled = false;
@@ -304,7 +357,7 @@
                     const blocked = disabledCheck(match);
                     li.className = "px-4 py-3 border-b border-gray-100 last:border-b-0 text-base transition-colors " +
                         (blocked ? "text-gray-400 bg-gray-50 cursor-not-allowed" : "text-gray-800 hover:bg-emerald-50 cursor-pointer");
-                    li.textContent = blocked ? match + "  ✅ (اس ماہ جمع ہو چکی)" : match;
+                    li.textContent = blocked ? match + "  ✅ (اس ماہ کی جمع ہو چکی)" : match;
                     li.onmousedown = function (e) {
                         e.preventDefault();
                         if (blocked) return;
@@ -397,13 +450,15 @@
 
             if (isFilled(regionInput.value, jamiaInput.value)) {
                 showStatus('duplicate', 'پہلے ہی جمع ہو چکی ہے',
-                    'اس جامعہ کی کارکردگی اس ماہ پہلے ہی ریکارڈ میں موجود ہے، دوبارہ نہیں بھری جا سکتی۔',
+                    'اس جامعہ کی کارکردگی منتخب ماہ کے لیے پہلے ہی ریکارڈ میں موجود ہے، دوبارہ نہیں بھری جا سکتی۔',
                     '🏫 ' + jamiaInput.value);
                 return;
             }
 
             const jamiaNameSaved = jamiaInput.value;
             const regionSaved = regionInput.value;
+            const monthSaved = monthSelect.value;
+            const monthLabelSaved = monthSelect.options[monthSelect.selectedIndex].text;
             const body = new URLSearchParams(new FormData(form));
 
             submitBtn.disabled = true;
@@ -414,21 +469,22 @@
                 .then(r => r.json())
                 .then(res => {
                     if (res.status === 'success') {
-                        filledSet.add(keyOf(regionSaved, jamiaNameSaved));
+                        filledSet.add(keyOf(monthSaved, regionSaved, jamiaNameSaved));
                         const d = new Date();
                         const when = d.getDate() + ' ' + URDU_MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '، ' +
                             d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
                         showStatus('success', 'کامیابی سے محفوظ ہو گئی', 'آپ کی کارکردگی شیٹ میں درج ہو چکی ہے۔',
-                            '🏫 ' + jamiaNameSaved + '<br>📅 ' + when);
+                            '🏫 ' + jamiaNameSaved + '<br>🗓️ ' + monthLabelSaved + '<br>📅 ' + when);
                         form.reset();
+                        monthSelect.value = defaultMonthKey;
                         filteredJamias = [];
                         jamiaInput.disabled = true;
                         jamiaInput.placeholder = "پہلے ریجن کا انتخاب کریں...";
                         jamiaFilledWarn.classList.add('hidden');
                     } else if (res.status === 'duplicate') {
-                        filledSet.add(keyOf(regionSaved, jamiaNameSaved));
+                        filledSet.add(keyOf(monthSaved, regionSaved, jamiaNameSaved));
                         showStatus('duplicate', 'پہلے ہی جمع ہو چکی ہے',
-                            'اس جامعہ کی کارکردگی اس ماہ پہلے ہی ریکارڈ میں موجود ہے، دوبارہ نہیں بھری جا سکتی۔',
+                            'اس جامعہ کی کارکردگی منتخب ماہ کے لیے پہلے ہی ریکارڈ میں موجود ہے، دوبارہ نہیں بھری جا سکتی۔',
                             '🏫 ' + jamiaNameSaved);
                     } else {
                         throw new Error(res.message || 'Save failed');
